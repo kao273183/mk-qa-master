@@ -780,6 +780,31 @@ The gate never substitutes an older report, publishes a release, uploads data,
 or rewrites the pin. Rolling comparisons and ordinary history calls remain
 unchanged.
 
+### Export a local acceptance report
+
+Add `--export` to `release-gate run` or to an exact-run `check`. Use `check`
+to export without rerunning tests or falling back to a newer run:
+
+```sh
+mk-qa-master release-gate check --baseline release-baseline \
+  --run-id '<run_id returned by run_tests>' \
+  --require 'tests/test_checkout.py::test_pay[card]' --export
+```
+
+Each export writes `acceptance.md` and `acceptance.json` to a new Git-ignored
+directory under `test-results/acceptance/`. It prints the bundle path to stderr
+and leaves the gate verdict on stdout. The JSON bundle includes the same verdict,
+gate exit code, required-test coverage, full failure/regression counts, and whether
+displayed lists are truncated. A check blocked before evaluation shows unknown
+counts rather than zeros.
+
+Markdown evidence links refer to existing Playwright files from that exact run,
+when available. JSON paths are relative to `QA_PROJECT_ROOT`. No raw logs,
+screenshots, or traces are copied or uploaded. These reports may still contain
+test IDs, so review before sharing. If writing fails the CLI returns **3**; that
+does not change the verdict on stdout. Without `--export` no report is written.
+A local report is not verification of a wheel or permission to publish.
+
 ## Wire into Claude Desktop (legacy MCP-only path)
 
 If you prefer the bare MCP-server wiring (no plugin/skill layer), copy
