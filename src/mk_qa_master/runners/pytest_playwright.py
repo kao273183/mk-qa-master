@@ -141,13 +141,13 @@ class PytestPlaywrightRunner(TestRunner):
         if isinstance(data, dict):
             data[_EVIDENCE_KEY] = {
                 "run_id": run_id,
+                "started_at": started_at,
+                "exit_code": result.returncode,
                 "directories": self._evidence_directories(records, run_dir / "playwright"),
             }
             if verification_plan_id:
                 data[_EVIDENCE_KEY].update(
                     verification_plan_id=verification_plan_id,
-                    started_at=started_at,
-                    exit_code=result.returncode,
                 )
             payload = json.dumps(data, ensure_ascii=False).encode("utf-8")
             self._publish_file(run_report, payload, run_id)
@@ -218,6 +218,8 @@ class PytestPlaywrightRunner(TestRunner):
         }
         if plan_id:
             response["_verification_run_id"] = run_id
+        if kwargs.get("_release_gate_evidence") is True:
+            response["run_id"] = run_id
         return response
 
     def run_failed(self) -> dict:

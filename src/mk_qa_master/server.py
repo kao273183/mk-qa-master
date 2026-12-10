@@ -106,6 +106,7 @@ def _core_tools() -> list[Tool]:
                 "  --screenshot=on / --tracing=on / --video=retain-on-failure, or "
                 "  `npx jest --json`, `npx cypress run --reporter json`, `go test -json`, "
                 "  `maestro test --format junit`\n"
+                "Set `release_gate_evidence: true` with pytest to include the exact run_id.\n"
                 "- Optional `filter` narrows the scope: pytest -k expr, jest -t pattern, "
                 "  cypress --spec glob, go -run regex, maestro flow-name substring\n"
                 "- Writes report.json (pytest-json-report shape, runner-agnostic) + JUnit XML\n"
@@ -389,7 +390,9 @@ def _core_tools() -> list[Tool]:
                 "of the two latest archived pytest runs by full test ID. "
                 "Skipped or absent tests are not treated as fixed. "
                 "Add a baseline name to compare against a locally pinned run. "
-                "Omit compare to retain the original history list. "
+                "For a read-only release check, use `release_gate: true` with `baseline`, "
+                "`run_id` from run_tests, and `required_tests` (exact pytest node IDs). "
+                "This mode is separate from compare. Omit compare to retain the original history list. "
                 "想要可執行行動建議的話接 get_optimization_plan，它已綜合 history + telemetry。"
             ),
             inputSchema={
@@ -1188,11 +1191,16 @@ async def _dispatch(name: str, args: dict) -> list[TextContent]:
         return [TextContent(type="text", text=runner.list_tests())]
 
     if name == "run_tests":
+        if "release_gate_evidence" in args and type(args["release_gate_evidence"]) is not bool:
+            result = {"status": "blocked", "reason": "release_gate_evidence_must_be_boolean"}
+            return [TextContent(type="text", text=json.dumps(result))]
+        gate_opts = {"release_gate_evidence": True} if args.get("release_gate_evidence") else {}
         result = runner.run_tests(
             filter=args.get("filter"),
             headed=args.get("headed", False),
             browser=args.get("browser", "chromium"),
             plan_id=args.get("plan_id"),
+            **gate_opts,
         )
         return [TextContent(type="text", text=json.dumps(result, ensure_ascii=False, indent=2))]
 
@@ -1244,7 +1252,16 @@ async def _dispatch(name: str, args: dict) -> list[TextContent]:
 
     if name == "get_test_history":
         compare = args.get("compare", False)
-        if compare is True:
+        if args.get("release_gate") is True:
+            from .tools.release_gate import check
+
+            if compare is not False:
+                result = {"status": "BLOCKED", "reason": "release_gate_is_separate_from_compare"}
+            else:
+                result = check(args.get("baseline"), args.get("run_id"), args.get("required_tests"))
+        elif any(key in args for key in ("release_gate", "run_id", "required_tests")):
+            result = {"status": "BLOCKED", "reason": "release_gate_must_be_true"}
+        elif compare is True:
             if "baseline" in args and not isinstance(args["baseline"], str):
                 result = {"status": "blocked", "reason": "invalid_baseline_name"}
             elif "baseline" in args:
@@ -1531,10 +1548,13 @@ def run():
     if argv and argv[0] == "baseline":
         from .tools.pytest_baseline import main as baseline_main
         sys.exit(baseline_main(argv[1:]))
+    if argv and argv[0] == "release-gate":
+        from .tools.release_gate import main as release_gate_main
+        sys.exit(release_gate_main(argv[1:]))
     if argv and not argv[0].startswith("-"):
         print(
             f"mk-qa-master: unknown subcommand {argv[0]!r}. "
-            "Known: doctor, baseline. Run with no args to start the MCP server.",
+            "Known: doctor, baseline, release-gate. Run with no args to start the MCP server.",
             file=sys.stderr,
         )
         sys.exit(2)

@@ -739,6 +739,47 @@ The baseline stores outcomes and local artifact references, not captured logs;
 it remains usable if the original report is pruned from history. Both commands
 use the same `QA_PROJECT_ROOT`.
 
+### Check the pytest release gate
+
+Pin a known-good run first. Then name the critical tests by their **full pytest
+node IDs**, including parameter IDs where relevant. From the same project root:
+
+```sh
+mk-qa-master release-gate run --baseline release-baseline \
+  --require 'tests/test_checkout.py::test_pay[card]' \
+  --require 'tests/test_login.py::test_sign_in'
+```
+
+The command runs the local pytest suite and checks only the run it just started.
+It prints JSON; CI can use exit code **0** (PASS), **1** (FAIL), or **2** (BLOCKED).
+Use `release-gate check --run-id <id>` with the same baseline and required flags
+to recheck a particular run without executing tests. Run evidence and the pin
+must be available locally in the same `QA_PROJECT_ROOT`.
+
+For MCP, call `run_tests` with `{"release_gate_evidence": true}` and use its returned
+`run_id` in `get_test_history`:
+
+```json
+{
+  "release_gate": true,
+  "baseline": "release-baseline",
+  "run_id": "<run_id returned by run_tests>",
+  "required_tests": ["tests/test_checkout.py::test_pay[card]", "tests/test_login.py::test_sign_in"]
+}
+```
+
+- **PASS**: the run started after the pin, pytest exited cleanly, and each
+  required test actually passed.
+- **FAIL**: the candidate has a failed test or test error. A test that passed in
+  the baseline and now fails is identified separately as a regression.
+- **BLOCKED**: the pin or exact run isn't usable, or a required test is missing,
+  skipped, expected-failed, unexpectedly passed, or did not execute its test body.
+  A verified failure takes priority over missing coverage, and both are listed.
+
+The gate never substitutes an older report, publishes a release, uploads data,
+or rewrites the pin. Rolling comparisons and ordinary history calls remain
+unchanged.
+
 ## Wire into Claude Desktop (legacy MCP-only path)
 
 If you prefer the bare MCP-server wiring (no plugin/skill layer), copy

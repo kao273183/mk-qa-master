@@ -101,11 +101,7 @@ def pin(
     return {"status": "pinned", "baseline": name, **meta, "pinned_at": snapshot["pinned_at"]}
 
 
-def compare_to_baseline(
-    history_dir: Path,
-    name: str,
-    find_artifacts: Callable[[str, dict[str, Any]], dict[str, Any]],
-) -> dict[str, Any]:
+def load_baseline(history_dir: Path, name: str) -> dict[str, Any]:
     path = _baseline_path(history_dir, name)
     if path is None:
         return _blocked("invalid_baseline_name")
@@ -133,6 +129,19 @@ def compare_to_baseline(
         or not _outcomes(report)
     ):
         return _blocked("baseline_invalid")
+    return pinned
+
+
+def compare_to_baseline(
+    history_dir: Path,
+    name: str,
+    find_artifacts: Callable[[str, dict[str, Any]], dict[str, Any]],
+) -> dict[str, Any]:
+    pinned = load_baseline(history_dir, name)
+    if pinned.get("status") == "blocked":
+        return pinned
+    meta, report = pinned["run"], pinned["report"]
+    run_id, filename = meta["run_id"], meta["report"]
     current = next(archived_runs(history_dir), None)
     if current is None or current[0]["run_id"] == run_id or current[0]["report"] <= filename:
         return {**_blocked("no_run_after_baseline"), "baseline": {**meta, "name": name}}
