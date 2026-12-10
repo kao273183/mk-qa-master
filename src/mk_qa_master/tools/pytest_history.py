@@ -2,8 +2,9 @@
 
 import json
 import re
+from itertools import islice
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 _CATEGORIES = (
     "new_failures",
@@ -17,9 +18,8 @@ _DETAIL_LIMIT = 50
 _TERMINAL = {"passed", "failed", "error", "skipped", "xfailed", "xpassed"}
 
 
-def _latest_pair(history_dir: Path) -> list[tuple[dict[str, Any], dict[str, Any]]]:
-    """Order by archive name; skip legacy and other runners, never match by mtime."""
-    results = []
+def archived_runs(history_dir: Path) -> Iterator[tuple[dict[str, Any], dict[str, Any]]]:
+    """Yield distinct run-scoped pytest archives, newest first."""
     seen = set()
     for file in sorted(history_dir.glob("*.json"), reverse=True):
         if file.is_symlink():
@@ -33,10 +33,7 @@ def _latest_pair(history_dir: Path) -> list[tuple[dict[str, Any], dict[str, Any]
         if not isinstance(run_id, str) or not re.fullmatch(r"[0-9a-f]{32}", run_id) or run_id in seen:
             continue
         seen.add(run_id)
-        results.append(({"run_id": run_id, "report": file.name, "exit_code": data.get("exitcode")}, data))
-        if len(results) == 2:
-            break
-    return results
+        yield {"run_id": run_id, "report": file.name, "exit_code": data.get("exitcode")}, data
 
 
 def _outcomes(data: dict[str, Any]) -> dict[str, str] | None:
@@ -90,7 +87,7 @@ def compare_latest(
     find_artifacts: Callable[[str, dict[str, Any]], dict[str, Any]],
 ) -> dict[str, Any]:
     """Keep absent or skipped IDs distinct from passing; look up evidence only in its run."""
-    pair = _latest_pair(history_dir)
+    pair = list(islice(archived_runs(history_dir), 2))
     if len(pair) != 2:
         return {
             "status": "blocked",
@@ -98,6 +95,14 @@ def compare_latest(
             "available": len(pair),
         }
     current, baseline = pair
+    return compare_reports(baseline, current, find_artifacts)
+
+
+def compare_reports(
+    baseline: tuple[dict[str, Any], dict[str, Any]],
+    current: tuple[dict[str, Any], dict[str, Any]],
+    find_artifacts: Callable[[str, dict[str, Any]], dict[str, Any]],
+) -> dict[str, Any]:
     current_meta, current_report = current
     baseline_meta, baseline_report = baseline
     latest, previous = _outcomes(current_report), _outcomes(baseline_report)
