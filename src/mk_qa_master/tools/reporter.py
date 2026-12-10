@@ -11,3 +11,12 @@ def get_failure_details(test_id: str | None = None) -> list[dict]:
 
 def get_history(limit: int = 10) -> list[dict]:
     return get_runner().get_history(limit)
+
+
+def compare_latest_runs() -> dict:
+    from ..runners.pytest_playwright import PytestPlaywrightRunner
+
+    runner = get_runner()
+    if not isinstance(runner, PytestPlaywrightRunner):
+        return {"status": "blocked", "reason": "pytest_runner_required"}
+    return runner.compare_latest_runs()
