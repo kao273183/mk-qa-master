@@ -1323,13 +1323,21 @@ to inherit dependencies they may not want.
 Releases ship to PyPI via [Trusted Publishing](https://docs.pypi.org/trusted-publishers/) — no API tokens stored in the repo. The flow:
 
 1. Bump `version = "x.y.z"` in `pyproject.toml` (via a normal PR — main is branch-protected).
-2. After merge, tag main and push:
+2. For a no-publish rehearsal, run the `Publish to PyPI` workflow manually.
+   It builds both packages and verifies a clean install of each.
+3. After all release approvals (including any applicable license notice period), tag main and push:
    ```bash
    git tag -a vX.Y.Z -m "vX.Y.Z — short summary"
    git push origin vX.Y.Z
    ```
-3. Create a GitHub Release for that tag (`gh release create vX.Y.Z ...`).
-4. The release event fires `.github/workflows/publish.yml` → builds sdist + wheel → uploads to PyPI.
+4. Publish the GitHub Release for that tag (`gh release create vX.Y.Z ...`).
+5. The release event builds the wheel and sdist. Both artifacts must pass a
+   clean-install CLI/MCP smoke test. The publish job checks their SHA-256
+   digest against the verified files before upload. A PR or manual run never
+   uploads to PyPI.
+
+The GitHub Release itself is already public by step 4; this gate prevents
+uploading unverified packages to PyPI, not publishing the GitHub Release.
 
 One-time PyPI setup (must be done once before the first publish works):
 
