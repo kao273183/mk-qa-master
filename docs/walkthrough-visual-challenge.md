@@ -380,11 +380,6 @@ suggest a tier-down to Tier 1 bypass.
   [`examples/sample_captcha_fixture/`](../examples/sample_captcha_fixture/) —
   a self-contained reCAPTCHA-shaped fixture that lets you exercise
   the tool chain without ever calling Google.
-- **Read the PRD** at
-  [`docs/prd-v0.7-visual-challenge.md`](prd-v0.7-visual-challenge.md)
-  for the full design notes — §10 covers the detection + execution
-  flow, §13 codifies the consent + privacy requirements, §21
-  documents the ratified decisions.
 - **Watch the success-rate telemetry** via `get_telemetry`. If your
   AI client's vision is under 50% on your specific challenges, that's
   a strong signal to invest more in Tier 1 instead.

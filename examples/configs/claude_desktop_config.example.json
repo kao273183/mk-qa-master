@@ -2,7 +2,7 @@
   "mcpServers": {
     "mk-qa-master": {
       "command": "uvx",
-      "args": ["mk-qa-master"],
+      "args": ["--from", "mk-qa-master>=1,<2", "mk-qa-master"],
       "env": {
         "QA_RUNNER": "pytest",
         "QA_PROJECT_ROOT": "/absolute/path/to/your-test-project"

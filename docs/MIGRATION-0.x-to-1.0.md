@@ -102,7 +102,6 @@ Omitting `plan_id` keeps the v0.8 response shape verbatim.
 
 Same additive pattern as v0.9.4. Omitting `plan_id` keeps the legacy shape.
 
-See [`prd-v0.10-universal-bookend.md`](prd-v0.10-universal-bookend.md) §5 for the full per-tool evidence shape contract.
 
 ---
 
@@ -156,4 +155,4 @@ The snapshot test's rewrite path is the explicit acknowledgment that something i
 
 ---
 
-*Last updated: 2026-06-02 (v1.0 stability lock PR-3). Cross-reference: [`DEPRECATION-POLICY.md`](DEPRECATION-POLICY.md), [`prd-v1.0-stability-lock.md`](prd-v1.0-stability-lock.md).*
+*Last updated: 2026-06-02 (v1.0 stability lock PR-3). Cross-reference: [`DEPRECATION-POLICY.md`](DEPRECATION-POLICY.md).*

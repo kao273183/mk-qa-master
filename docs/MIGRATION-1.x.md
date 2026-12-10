@@ -6,6 +6,15 @@ Every entry is **additive**. v1.0.0 → v1.1.0 callers that ignore newly-added f
 
 ---
 
+## v1.6.0: MIT remains in effect
+
+This release provides advance notice only and does not change the runtime or
+MCP tool schemas. To keep using the MIT v1.x line, install
+`pip install 'mk-qa-master>=1,<2'`, or set your MCP client's `command` to
+`uvx` and its `args` to
+`["--from", "mk-qa-master>=1,<2", "mk-qa-master"]`. Keep the existing `env`
+configuration. See [the notice](RELICENSING.md) for what is proposed.
+
 ## TL;DR for upgraders
 
 If you're on v1.0.0, upgrading to v1.1.0 is a drop-in:
@@ -113,7 +122,7 @@ PR #83 (the v1.1 `analyze_stream` addition) is the first real use of this mechan
 
 ---
 
-*Last updated: 2026-06-03 (v1.2.1 — relicense announcement). Cross-reference: [`MIGRATION-0.x-to-1.0.md`](MIGRATION-0.x-to-1.0.md), [`DEPRECATION-POLICY.md`](DEPRECATION-POLICY.md), [`prd-v1.1-edge-ai-runner.md`](prd-v1.1-edge-ai-runner.md), [`prd-v1.2-edge-ai-phase-3.md`](prd-v1.2-edge-ai-phase-3.md), [`RELICENSING.md`](RELICENSING.md).*
+*Last updated: 2026-06-03 (v1.2.1 — relicense announcement). Cross-reference: [`MIGRATION-0.x-to-1.0.md`](MIGRATION-0.x-to-1.0.md), [`DEPRECATION-POLICY.md`](DEPRECATION-POLICY.md), [`RELICENSING.md`](RELICENSING.md).*
 
 ---
 
