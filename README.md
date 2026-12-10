@@ -108,6 +108,8 @@ Add `mk-qa-master` to your client config without installing anything globally; [
 }
 ```
 
+**To keep using the MIT v1.x line after 2.0 ships**, use the [pinned configuration](#license-evolution-plan-v20-advance-notice) instead of an unpinned command.
+
 That's the whole setup. First call downloads the package; subsequent calls are cached. Switching versions: `uvx mk-qa-master@0.4.1 ...`.
 
 ### B. Install into a project venv (for contributors / hacking)
@@ -526,33 +528,29 @@ A second test (`tests/test_v1_doc_sync.py`) scans every public doc for tool-coun
 - [`docs/DEPRECATION-POLICY.md`](docs/DEPRECATION-POLICY.md) — formal cycle. patch = bugfix, minor = additive, major = removal (only after deprecation).
 
 
-## License Evolution Plan (v1.2.1 announcement)
+## License Evolution Plan (v2.0 advance notice)
 
-> *MIT today. Apache 2.0 in v2.0.*
+**The current license is still MIT.** This [advance notice](docs/RELICENSING.md)
+supersedes the earlier plan to adopt Apache 2.0. We are proposing that v2.0
+remain free for personal use and an organization's own QA, including its own
+CI and its own paid products. Paid resale, bundling, hosting, and paid QA
+services for customers would require prior written commercial permission.
 
-mk-qa-master is announcing that it will **relicense from MIT to Apache 2.0 in v2.0.0**. This patch (v1.2.1) is the formal announcement and starts the deprecation clock.
+We plan to go directly to 2.0 without a 1.6 release. For this transition only,
+the [release policy](docs/DEPRECATION-POLICY.md#license-changes) provides for at
+least 14 calendar days of advance notice on the default branch. This does
+not activate the proposed license or set a release date. Copies already
+received under MIT are unaffected.
 
-### What changes for you
+**Want to stay on MIT v1.x?** Use `pip install 'mk-qa-master>=1,<2'` or use
+this launch configuration with your existing `env`:
 
-| If you pin... | What you get |
-|---|---|
-| `mk-qa-master==1.0.*` / `==1.1.*` / `==1.2.*` etc. | **MIT forever** — every v1.x release stays MIT-licensed |
-| `mk-qa-master>=1,<2` | MIT for as long as you stay on v1.x |
-| `mk-qa-master>=2,<3` (when v2.0 ships) | Apache 2.0 |
-
-Apache 2.0 grants **strictly more rights** than MIT (explicit patent grant + trademark protection) while keeping the same commercial-use permission. **No scenario reduces your usage rights.**
-
-### Timeline
-
-- **v1.2.1** (this release): announcement only. No code changes.
-- **v1.3.x onwards**: still MIT. Hold cycle for at least one minor before v2.0 lands.
-- **v2.0.0** (TBD): actual relicense. Apache 2.0 LICENSE file, NOTICE file, source-header sweep, manifest sync.
-
-Plus a **commitment to maintain v1.x bugfix releases for ≥ 6 months after v2.0.0 ships**. If your company can't move to Apache 2.0 immediately, you have a runway.
-
-### Why
-
-Long-term sustainability — patent peace, trademark protection, contributor IP unambiguity, broader corporate procurement compatibility. See [`docs/RELICENSING.md`](docs/RELICENSING.md) for the full rationale + mechanical v2.0 checklist.
+```json
+{
+  "command": "uvx",
+  "args": ["--from", "mk-qa-master>=1,<2", "mk-qa-master"]
+}
+```
 
 
 ## Edge AI Runner (v1.1.0+)

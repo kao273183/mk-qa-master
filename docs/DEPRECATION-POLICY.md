@@ -139,16 +139,21 @@ A license is a contract. Even if the new license grants strictly more rights tha
 
 The one extra version-number digit is worth the unambiguity.
 
-### Example (announced 2026-06-03)
+### One-time exception: v1.x to v2.0
 
-mk-qa-master v1.2.1 announced relicensing from MIT → Apache 2.0 in v2.0.0:
+The earlier Apache 2.0 proposal has been superseded. For this transition only,
+rule 2's prior-minor-release requirement is replaced by at least **14 calendar
+days of notice**. The period starts when the corrected notice is merged into the
+public default branch and linked from the README and migration guide. A draft PR,
+the earlier Apache 2.0 notice, and version metadata alone do not start it.
+If any proposed permitted use is materially narrowed after notice, restart the
+14-day period with a corrected notice.
 
-- v1.2.1: announcement (no LICENSE file change; `docs/RELICENSING.md` added)
-- v1.3.0 → v1.x.y: hold cycle, still MIT
-- v2.0.0: actual relicense, Apache 2.0 LICENSE file + NOTICE + source headers + manifest sync
-- v1.x.y bugfix line: maintained under MIT for ≥ 6 months after v2.0.0 ships
-
-See `docs/RELICENSING.md` for the full plan + mechanical checklist.
+All other rules remain in force, including v1.x maintenance. The period is a
+minimum: a release still requires final license text, rights review, approval
+and verification of the distributions to be published. See the
+[corrected notice](RELICENSING.md). This exception does not change the notice
+policy for future major releases.
 
 ---
 
