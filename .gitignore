@@ -19,3 +19,5 @@ tests_project/test-results/
 
 # Local pinned QA baselines can contain test case IDs.
 **/test-results/baselines/
+# Generated acceptance reports contain test IDs and local evidence links.
+**/test-results/acceptance/

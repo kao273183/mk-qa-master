@@ -2,8 +2,9 @@
 
 import argparse
 import json
+import sys
 from datetime import datetime
-from typing import Any
+from typing import Any, Callable
 
 from .. import config
 from ..runners import BUILTIN_REGISTRY, current_runner_name
@@ -56,7 +57,10 @@ def _policy(baseline: Any, required_tests: Any) -> tuple[dict, dict | None]:
     return pinned, previous
 
 
-def check(baseline: Any, run_id: Any, required_tests: Any) -> dict:
+def check(
+    baseline: Any, run_id: Any, required_tests: Any,
+    *, on_evidence: Callable[[dict], None] | None = None,
+) -> dict:
     pinned, previous = _policy(baseline, required_tests)
     if previous is None:
         return pinned
@@ -88,6 +92,8 @@ def check(baseline: Any, run_id: Any, required_tests: Any) -> dict:
     current = _outcomes(report)
     if current is None or evidence["exit_code"] != report["exitcode"]:
         return _blocked("incomplete_or_inconsistent_run", **context)
+    if on_evidence is not None:
+        on_evidence(evidence)
     required = [{"nodeid": nodeid, "outcome": current.get(nodeid, "missing")} for nodeid in required_tests]
     failures = sorted(nodeid for nodeid, outcome in current.items() if outcome in _FAILURES)
     regressions = [nodeid for nodeid in failures if previous.get(nodeid) == "passed"]
@@ -115,13 +121,28 @@ def main(argv: list[str]) -> int:
     for command in (check_cmd, run_cmd):
         command.add_argument("--baseline", required=True)
         command.add_argument("--require", action="append", required=True, help="Exact pytest node ID; repeat as needed")
+        command.add_argument("--export", action="store_true", help="Write a private local Markdown and JSON bundle")
     args = parser.parse_args(argv)
+    evidence: dict = {}
+    evidence_hook = evidence.update if args.export else None
+    run_id = getattr(args, "run_id", None)
     if args.command == "check":
-        verdict = check(args.baseline, args.run_id, args.require)
+        verdict = check(args.baseline, run_id, args.require, on_evidence=evidence_hook)
     else:
         verdict, valid = _policy(args.baseline, args.require)
         if valid is not None:
             result = PytestPlaywrightRunner().run_tests(_release_gate_evidence=True)
-            verdict = check(args.baseline, result.get("run_id"), args.require)
+            run_id = result.get("run_id")
+            verdict = check(args.baseline, run_id, args.require, on_evidence=evidence_hook)
+    exit_code = _EXIT_CODES[verdict["status"]]
     print(json.dumps(verdict, ensure_ascii=False, indent=2))
-    return _EXIT_CODES[verdict["status"]]
+    if args.export:
+        from .acceptance_report import export
+
+        try:
+            bundle = export(verdict, exit_code, args.baseline, run_id, args.require, evidence)
+        except (OSError, ValueError, RuntimeError):
+            print("Acceptance report export failed; gate verdict is unchanged.", file=sys.stderr)
+            return 3
+        print(f"Acceptance report: {bundle}", file=sys.stderr)
+    return exit_code
