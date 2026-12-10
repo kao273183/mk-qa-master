@@ -7,6 +7,7 @@ from mcp.server.stdio import stdio_server
 from mcp.types import Tool, TextContent, ImageContent, Resource
 from pydantic import AnyUrl
 
+from . import __version__
 from .tools import runner, reporter, generator, analyzer, telemetry, optimizer, qa_context, visual_challenge
 from .runners import get_runner, REGISTRY, current_runner_name
 from . import plugins
@@ -1526,9 +1527,17 @@ async def _auto_generate_tests(
     return result
 
 
+def _initialization_options():
+    # The MCP 1.x constructor did not always accept a version argument.
+    # Its initialization options have carried server_version since 1.0.
+    options = app.create_initialization_options()
+    options.server_version = __version__
+    return options
+
+
 async def main():
     async with stdio_server() as (read, write):
-        await app.run(read, write, app.create_initialization_options())
+        await app.run(read, write, _initialization_options())
 
 
 def run():
