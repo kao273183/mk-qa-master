@@ -388,6 +388,7 @@ def _core_tools() -> list[Tool]:
                 "With the pytest runner, `compare: true` returns a detailed diff "
                 "of the two latest archived pytest runs by full test ID. "
                 "Skipped or absent tests are not treated as fixed. "
+                "Add a baseline name to compare against a locally pinned run. "
                 "Omit compare to retain the original history list. "
                 "想要可執行行動建議的話接 get_optimization_plan，它已綜合 history + telemetry。"
             ),
@@ -1244,7 +1245,14 @@ async def _dispatch(name: str, args: dict) -> list[TextContent]:
     if name == "get_test_history":
         compare = args.get("compare", False)
         if compare is True:
-            result = reporter.compare_latest_runs()
+            if "baseline" in args and not isinstance(args["baseline"], str):
+                result = {"status": "blocked", "reason": "invalid_baseline_name"}
+            elif "baseline" in args:
+                result = reporter.compare_latest_runs(args["baseline"])
+            else:
+                result = reporter.compare_latest_runs()
+        elif compare is False and "baseline" in args:
+            result = {"status": "blocked", "reason": "baseline_requires_compare"}
         elif compare is False:
             result = reporter.get_history(args.get("limit", 10))
         else:
@@ -1513,18 +1521,20 @@ def run():
     bit-for-bit backward compatible.
 
     `mk-qa-master doctor [--json]` dispatches to the v1.4 environment
-    diagnostic instead. Any unknown subcommand falls through to the
-    server with a hint, so a typo doesn't silently start a server that
-    the caller wasn't expecting.
+    diagnostic instead; `baseline pin` saves a local pytest snapshot.
+    Unknown subcommands exit with a hint rather than starting the server.
     """
     argv = sys.argv[1:]
     if argv and argv[0] == "doctor":
         from .doctor import main as doctor_main
         sys.exit(doctor_main(argv[1:]))
+    if argv and argv[0] == "baseline":
+        from .tools.pytest_baseline import main as baseline_main
+        sys.exit(baseline_main(argv[1:]))
     if argv and not argv[0].startswith("-"):
         print(
             f"mk-qa-master: unknown subcommand {argv[0]!r}. "
-            "Known: doctor. Run with no args to start the MCP server.",
+            "Known: doctor, baseline. Run with no args to start the MCP server.",
             file=sys.stderr,
         )
         sys.exit(2)

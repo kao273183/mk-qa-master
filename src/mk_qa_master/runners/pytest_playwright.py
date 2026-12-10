@@ -434,9 +434,13 @@ class PytestPlaywrightRunner(TestRunner):
             return []
         return steps
 
-    def compare_latest_runs(self) -> dict:
+    def compare_latest_runs(self, baseline: str | None = None) -> dict:
         from ..tools.pytest_history import compare_latest
 
+        if baseline is not None:
+            from ..tools.pytest_baseline import compare_to_baseline
+
+            return compare_to_baseline(HISTORY_DIR, baseline, self._find_artifacts)
         return compare_latest(HISTORY_DIR, self._find_artifacts)
 
     def get_history(self, limit: int = 10) -> list[dict]:
