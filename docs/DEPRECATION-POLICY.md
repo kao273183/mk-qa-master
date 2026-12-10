@@ -162,4 +162,4 @@ See `docs/RELICENSING.md` for the full plan + mechanical checklist.
 
 ---
 
-*Effective: v1.0.0. Cross-reference: [`MIGRATION-0.x-to-1.0.md`](MIGRATION-0.x-to-1.0.md), [`prd-v1.0-stability-lock.md`](prd-v1.0-stability-lock.md).*
+*Effective: v1.0.0. Cross-reference: [`MIGRATION-0.x-to-1.0.md`](MIGRATION-0.x-to-1.0.md).*

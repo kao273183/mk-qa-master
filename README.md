@@ -291,7 +291,6 @@ mk-qa-master.solve_visual_challenge(
 ```
 
 Full walkthrough lives in [`docs/walkthrough-visual-challenge.md`](docs/walkthrough-visual-challenge.md).
-PRD: [`docs/prd-v0.7-visual-challenge.md`](docs/prd-v0.7-visual-challenge.md).
 
 ### Hard-stop domains
 
@@ -343,7 +342,7 @@ observable rules:
 
 API4 (rate limit DoS risk), API6 (business flow modeling), API7
 (SSRF callback infra), API9 (prod recon), API10 (upstream APIs) are
-**deferred** — see [`docs/prd-v0.8-api-security.md`](docs/prd-v0.8-api-security.md) §3.
+**deferred**.
 
 ### Consent + authorization gates
 
@@ -436,11 +435,9 @@ production systems you don't own, and do not point it at any system
 where you don't have authorization. The two env vars above are the
 contract.
 
-PRD: [`docs/prd-v0.8-api-security.md`](docs/prd-v0.8-api-security.md).
 The earlier v0.8 mobile attempt was parked — see
 [`docs/v0.8-mobile-postmortem.md`](docs/v0.8-mobile-postmortem.md) for
-what we learned and how it shaped the API-security PRD's testing
-gates.
+what we learned about the testing gates.
 
 
 ## Use as a Claude Code / Codex / Hermes / OpenClaw skill (v0.9.0)
@@ -527,7 +524,6 @@ A second test (`tests/test_v1_doc_sync.py`) scans every public doc for tool-coun
 
 - [`docs/MIGRATION-0.x-to-1.0.md`](docs/MIGRATION-0.x-to-1.0.md) — every additive shape change v0.7 → v1.0 enumerated. TL;DR: v0.10 → v1.0 is a no-op.
 - [`docs/DEPRECATION-POLICY.md`](docs/DEPRECATION-POLICY.md) — formal cycle. patch = bugfix, minor = additive, major = removal (only after deprecation).
-- [`docs/prd-v1.0-stability-lock.md`](docs/prd-v1.0-stability-lock.md) — locked PRD.
 
 
 ## License Evolution Plan (v1.2.1 announcement)
@@ -652,7 +648,6 @@ When tests run under resilience mode, the emitted report carries an additive per
 
 v1.0.0 → v1.1.0 is **additive only** — no existing tool changed shape. v1.1.0 → v1.1.1 → v1.1.2 are patch releases (housekeeping + docs). v1.2.0 added Phase 3 (remote inference). v1.3.0 added Phase 4 (resilience injection + Edge flake signals). See [`docs/MIGRATION-1.x.md`](docs/MIGRATION-1.x.md) for the full change log + the list of new `QA_*` env vars (`QA_EDGE_NETEM_ENABLED`, …).
 
-Full PRD: [`docs/prd-v1.1-edge-ai-runner.md`](docs/prd-v1.1-edge-ai-runner.md).
 
 
 ## Universal plan + verify bookend (v0.10.0)
@@ -691,8 +686,7 @@ result = run_tests(plan_id=plan["plan_id"])
 ```
 
 Backward compat: omitting `plan_id` keeps the v0.9.x response shape
-intact. See [`docs/prd-v0.10-universal-bookend.md`](docs/prd-v0.10-universal-bookend.md)
-for per-tool evidence contracts and the locked decisions.
+intact. See the [v1.0 migration guide](docs/MIGRATION-0.x-to-1.0.md) for compatibility details.
 
 
 ## Wire into Claude Desktop (legacy MCP-only path)

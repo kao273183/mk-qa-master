@@ -20,7 +20,7 @@ For a release PR, use release.md.
 [
   {
     "kind": "<kind>",
-    // ... per docs/prd-v0.10-universal-bookend.md §5
+    // ... include the evidence items returned by this tool
   }
 ]
 ```

@@ -113,7 +113,7 @@ PR #83 (the v1.1 `analyze_stream` addition) is the first real use of this mechan
 
 ---
 
-*Last updated: 2026-06-03 (v1.2.1 — relicense announcement). Cross-reference: [`MIGRATION-0.x-to-1.0.md`](MIGRATION-0.x-to-1.0.md), [`DEPRECATION-POLICY.md`](DEPRECATION-POLICY.md), [`prd-v1.1-edge-ai-runner.md`](prd-v1.1-edge-ai-runner.md), [`prd-v1.2-edge-ai-phase-3.md`](prd-v1.2-edge-ai-phase-3.md), [`RELICENSING.md`](RELICENSING.md).*
+*Last updated: 2026-06-03 (v1.2.1 — relicense announcement). Cross-reference: [`MIGRATION-0.x-to-1.0.md`](MIGRATION-0.x-to-1.0.md), [`DEPRECATION-POLICY.md`](DEPRECATION-POLICY.md), [`RELICENSING.md`](RELICENSING.md).*
 
 ---
 
