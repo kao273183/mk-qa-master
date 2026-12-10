@@ -11,7 +11,7 @@ For feature PRs, use feat-runner.md / feat-tool.md / feat-bookend.md.
 
 - **Bump type**: patch / minor / major
 - **Closes**: PR-N..M of v1.X.Y series
-- **Theme**: <name> (link to docs/prd-v1.X.md)
+- **Theme**: <name> (link to the public release notes or migration guide)
 
 ## What changes
 
@@ -60,7 +60,5 @@ gh release create vA.B.D --title "vA.B.D — ..." --notes "..."
 
 ## Cross-references
 
-- `docs/prd-v1.X.md` — locked PRD for this release
-- `docs/v1.X-planning.md` — strategic context
 - `docs/MIGRATION-1.x.md` — v1.x additive change log
 - `docs/DEPRECATION-POLICY.md` — formal cycle (unchanged)

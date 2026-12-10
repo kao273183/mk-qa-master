@@ -196,8 +196,7 @@ The same pattern works on `run_tests(plan_id=…)`, `analyze_url(plan_id=…)`,
 Each tool builds an evidence stream tuned to its output: pytest test
 rows for `run_tests`, captcha-solve summary record for solve_visual_challenge
 (token NEVER in evidence — only `token_populated: bool`), module rows
-for analyze_url, generated-test rows for auto_generate_tests. See the
-per-tool evidence shapes in `docs/prd-v0.10-universal-bookend.md` §5.
+for analyze_url, generated-test rows for auto_generate_tests.
 
 Read `reference/api-security-deep.md` for the full rule semantics +
 opt-in checklist + how to wire two-user `auth_pair` config for BOLA.

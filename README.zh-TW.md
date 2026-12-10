@@ -242,7 +242,6 @@ mk-qa-master.solve_visual_challenge(
 ```
 
 完整教學：[`docs/walkthrough-visual-challenge.md`](docs/walkthrough-visual-challenge.md)。
-PRD：[`docs/prd-v0.7-visual-challenge.md`](docs/prd-v0.7-visual-challenge.md)。
 
 ### 硬性禁止 domain
 
