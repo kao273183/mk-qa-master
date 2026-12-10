@@ -1,15 +1,20 @@
 import ast
 import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
 import zipfile
 from datetime import datetime
 from pathlib import Path
+from uuid import uuid4
 from .base import TestRunner
 from ..config import PROJECT_ROOT, REPORT_PATH, JUNIT_PATH, ARTIFACTS_DIR, HISTORY_DIR
 from ..security import safe_run
+
+_EVIDENCE_ENV = "MK_QA_MASTER_PYTEST_EVIDENCE_DIR"
+_EVIDENCE_KEY = "mk_qa_master_evidence"
 
 
 def _parse_docstrings(file_path: Path) -> dict[str, str]:
@@ -92,9 +97,10 @@ class PytestPlaywrightRunner(TestRunner):
         result = safe_run(["pytest", "--collect-only", "-q"], cwd=PROJECT_ROOT)
         return result.stdout or result.stderr
 
-    def _base_cmd(self, browser: str) -> list[str]:
+    def _base_cmd(self, browser: str, run_dir: Path) -> list[str]:
         cmd = [
             "pytest",
+            "-p", "mk_qa_master.pytest_evidence",
             f"--browser={browser}",
             # always-on: reporter surfaces pass-state screenshots + step lists,
             # not just failures. Video stays retain-on-failure (heavy + only
@@ -103,24 +109,99 @@ class PytestPlaywrightRunner(TestRunner):
             "--screenshot=on",
             "--video=retain-on-failure",
             "--tracing=on",
-            f"--output={ARTIFACTS_DIR}",
+            f"--output={run_dir / 'playwright'}",
             "--json-report",
-            f"--json-report-file={REPORT_PATH}",
-            f"--junitxml={JUNIT_PATH}",
+            f"--json-report-file={run_dir / 'report.json'}",
+            f"--junitxml={run_dir / 'junit.xml'}",
         ]
         if _HAS_RERUNFAILURES:
             cmd += ["--reruns", "1", "--reruns-delay", "0"]
         return cmd
 
-    def run_tests(self, filter=None, **kwargs) -> dict:
-        cmd = self._base_cmd(kwargs.get("browser", "chromium"))
-        if kwargs.get("headed"):
-            cmd.append("--headed")
-        if filter:
-            cmd.extend(["-k", filter])
+    def _run(self, browser: str, extra: list[str]):
+        run_id = uuid4().hex
+        run_dir = (ARTIFACTS_DIR / "runs" / run_id).resolve()
+        records = run_dir / "evidence"
+        records.mkdir(parents=True)
+        env = os.environ.copy()
+        # pytest can run from a different virtual environment than the MCP server.
+        package_root = str(Path(__file__).resolve().parents[2])
+        env["PYTHONPATH"] = os.pathsep.join(
+            p for p in (package_root, env.get("PYTHONPATH")) if p
+        )
+        env[_EVIDENCE_ENV] = str(records)
+        result = safe_run(self._base_cmd(browser, run_dir) + extra, cwd=PROJECT_ROOT, env=env)
 
-        result = safe_run(cmd, cwd=PROJECT_ROOT)
-        self._archive_report()
+        run_report = run_dir / "report.json"
+        try:
+            data = json.loads(run_report.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            data = None
+        if isinstance(data, dict):
+            data[_EVIDENCE_KEY] = {
+                "run_id": run_id,
+                "directories": self._evidence_directories(records, run_dir / "playwright"),
+            }
+            payload = json.dumps(data, ensure_ascii=False).encode("utf-8")
+            self._publish_file(run_report, payload, run_id)
+            self._publish_file(REPORT_PATH, payload, run_id)
+        else:
+            REPORT_PATH.unlink(missing_ok=True)
+        junit = run_dir / "junit.xml"
+        if junit.is_file():
+            self._publish_file(JUNIT_PATH, junit.read_bytes(), run_id)
+        else:
+            JUNIT_PATH.unlink(missing_ok=True)
+        if isinstance(data, dict):
+            self._archive_report(run_report)
+        return result
+
+    @staticmethod
+    def _publish_file(path: Path, content: bytes, run_id: str) -> None:
+        temp = path.with_name(f".{path.name}.{run_id}.tmp")
+        try:
+            temp.write_bytes(content)
+            temp.replace(path)
+        finally:
+            temp.unlink(missing_ok=True)
+
+    @staticmethod
+    def _evidence_directories(records: Path, output: Path) -> dict[str, str]:
+        """Use exact node IDs and fail closed on ambiguous paths or retries."""
+        attempts: dict[str, list[tuple[int, str | None]]] = {}
+        path_counts: dict[str, int] = {}
+        for record in records.glob("*.json"):
+            try:
+                entry = json.loads(record.read_text(encoding="utf-8"))
+                nodeid, attempt, path = entry["nodeid"], entry["attempt"], entry["path"]
+                if not isinstance(nodeid, str) or not isinstance(attempt, int):
+                    continue
+                rel = None
+                if isinstance(path, str):
+                    resolved = Path(path).resolve()
+                    if resolved != output and resolved.is_relative_to(output):
+                        rel = resolved.relative_to(output).as_posix()
+                        # Case-insensitive collisions matter on macOS and Windows.
+                        key = rel.casefold()
+                        path_counts[key] = path_counts.get(key, 0) + 1
+                attempts.setdefault(nodeid, []).append((attempt, rel))
+            except (OSError, ValueError, KeyError, TypeError, RuntimeError):
+                continue
+        result: dict[str, str] = {}
+        for nodeid, seen in attempts.items():
+            newest = max(attempt for attempt, _ in seen)
+            latest = [rel for attempt, rel in seen if attempt == newest]
+            if len(latest) == 1 and latest[0] is not None:
+                rel = latest[0]
+                if path_counts[rel.casefold()] == 1:
+                    result[nodeid] = rel
+        return result
+
+    def run_tests(self, filter=None, **kwargs) -> dict:
+        extra = ["--headed"] if kwargs.get("headed") else []
+        if filter:
+            extra.extend(["-k", filter])
+        result = self._run(kwargs.get("browser", "chromium"), extra)
         return {
             "exit_code": result.returncode,
             "stdout_tail": result.stdout[-2000:],
@@ -129,9 +210,7 @@ class PytestPlaywrightRunner(TestRunner):
         }
 
     def run_failed(self) -> dict:
-        cmd = self._base_cmd("chromium") + ["--lf"]
-        result = safe_run(cmd, cwd=PROJECT_ROOT)
-        self._archive_report()
+        result = self._run("chromium", ["--lf"])
         return {
             "exit_code": result.returncode,
             "stdout_tail": result.stdout[-2000:],
@@ -175,58 +254,54 @@ class PytestPlaywrightRunner(TestRunner):
                 "nodeid": t["nodeid"],
                 "message": t.get("call", {}).get("longrepr", ""),
                 "duration": t.get("call", {}).get("duration"),
-                **self._find_artifacts(t["nodeid"]),
+                **self._find_artifacts(t["nodeid"], data),
             }
             for t in failures
         ]
 
-    def _find_artifacts(self, nodeid: str) -> dict:
-        """Best-effort lookup for failure artifacts (screenshot/trace/video).
-
-        Why: playwright-pytest saves artifacts into a per-test folder whose name
-        is a sanitized version of the nodeid + browser. Match by function name
-        token after `::` to stay resilient to its internal slug rules.
-        """
+    def _find_artifacts(self, nodeid: str, report: dict) -> dict:
+        """Look up only artifacts associated with this run and exact node ID."""
         out: dict[str, str | None] = {"screenshot": None, "trace": None, "video": None}
-        if not ARTIFACTS_DIR.exists():
+        evidence = report.get(_EVIDENCE_KEY)
+        if not isinstance(evidence, dict):
+            # Legacy reports have no reliable association; do not guess.
             return out
-        test_func = nodeid.split("::")[-1]
-        # \w preserves underscores; playwright-pytest sanitizes those to dashes
-        # too. Excluding underscores from the kept set keeps our token aligned
-        # with the on-disk folder name (e.g. test_a_b → test-a-b).
-        token = re.sub(r"[^a-z0-9]+", "-", test_func.lower()).strip("-")
-        if not token:
+        run_id = evidence.get("run_id")
+        directories = evidence.get("directories")
+        if not isinstance(run_id, str) or not re.fullmatch(r"[0-9a-f]{32}", run_id):
             return out
-        for folder in ARTIFACTS_DIR.iterdir():
-            if not folder.is_dir() or folder.name == "history":
-                continue
-            if token not in folder.name.lower():
-                continue
-            for png in sorted(folder.glob("*.png")):
-                out["screenshot"] = str(png)
-                break
-            for tz in sorted(folder.glob("trace*.zip")):
-                out["trace"] = str(tz)
-                break
-            for v in sorted(folder.glob("*.webm")):
-                out["video"] = str(v)
-                break
-            break
+        relative = directories.get(nodeid) if isinstance(directories, dict) else None
+        if not isinstance(relative, str):
+            return out
+        try:
+            root = (ARTIFACTS_DIR / "runs").resolve()
+            output = root / run_id / "playwright"
+            folder = output / relative
+            if not folder.is_relative_to(output) or folder == output or folder.resolve() != folder:
+                return out
+            for kind, pattern in (("screenshot", "*.png"), ("trace", "trace*.zip"), ("video", "*.webm")):
+                for candidate in sorted(folder.glob(pattern)):
+                    if not candidate.is_symlink() and candidate.is_file():
+                        out[kind] = str(candidate)
+                        break
+        except (OSError, RuntimeError, ValueError):
+            # A broken or stale artifact reference is not proof of a test result.
+            pass
         return out
 
-    def _archive_report(self) -> None:
+    def _archive_report(self, report_path: Path) -> None:
         """Snapshot report.json + write a fresh optimization-plan.md.
 
         Why: the optimizer's whole value is being up-to-date right after the run
         finishes. Hooking here means callers don't have to remember an extra step.
         Lazy import avoids a circular dependency at module-load time.
         """
-        if not REPORT_PATH.exists():
+        if not report_path.exists():
             return
         try:
             HISTORY_DIR.mkdir(parents=True, exist_ok=True)
             stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-            shutil.copy2(REPORT_PATH, HISTORY_DIR / f"{stamp}.json")
+            shutil.copy2(report_path, HISTORY_DIR / f"{stamp}.json")
         except OSError:
             pass
         try:
@@ -263,7 +338,7 @@ class PytestPlaywrightRunner(TestRunner):
             outcome = t.get("outcome")
             if not nodeid or outcome == "rerun":
                 continue
-            artifacts = self._find_artifacts(nodeid)
+            artifacts = self._find_artifacts(nodeid, data)
             results.append({
                 "nodeid": nodeid,
                 "title": self._docstring_for(nodeid, docstring_cache),
