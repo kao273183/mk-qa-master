@@ -385,6 +385,10 @@ def _core_tools() -> list[Tool]:
                 "duration / pass_rate(0-100)。用於 flake 分析（『這條測試上週一直 fail 嗎』）、"
                 "速度退化分析（『duration 是不是越來越長』）、覆蓋趨勢圖。"
                 "預設回最近 10 次，limit 可調 1-100。"
+                "With the pytest runner, `compare: true` returns a detailed diff "
+                "of the two latest archived pytest runs by full test ID. "
+                "Skipped or absent tests are not treated as fixed. "
+                "Omit compare to retain the original history list. "
                 "想要可執行行動建議的話接 get_optimization_plan，它已綜合 history + telemetry。"
             ),
             inputSchema={
@@ -1238,7 +1242,13 @@ async def _dispatch(name: str, args: dict) -> list[TextContent]:
         return [TextContent(type="text", text=f"已產生 HTML 報告：{target}")]
 
     if name == "get_test_history":
-        result = reporter.get_history(args.get("limit", 10))
+        compare = args.get("compare", False)
+        if compare is True:
+            result = reporter.compare_latest_runs()
+        elif compare is False:
+            result = reporter.get_history(args.get("limit", 10))
+        else:
+            result = {"status": "blocked", "reason": "compare_must_be_boolean"}
         return [TextContent(type="text", text=json.dumps(result, ensure_ascii=False, indent=2))]
 
     if name == "get_optimization_plan":
