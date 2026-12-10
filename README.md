@@ -689,6 +689,28 @@ Backward compat: omitting `plan_id` keeps the v0.9.x response shape
 intact. See the [v1.0 migration guide](docs/MIGRATION-0.x-to-1.0.md) for compatibility details.
 
 
+### Verify a pytest run without treating zero executed tests as a pass
+
+With the pytest / pytest-playwright runner, add an optional structured critical
+point to `qa_plan`:
+
+```json
+{
+  "task": "Verify the local smoke tests",
+  "kind": "run",
+  "critical_points": [
+    {"description": "At least one test executes and none fail", "criterion": "pytest_clean_run"}
+  ]
+}
+```
+
+Pass the returned `plan_id` to `run_tests` and read `plan_verification`.
+`passed` requires a real executed pass with no failures; an assertion failure
+reports `failed`. Zero executed passes, all skips, a missing report, or an
+unrelated report yield `blocked`, with a reason. Arbitrary evidence strings
+and caller-selected report paths do not satisfy this condition. Existing
+text-hint checks and other runners are unchanged.
+
 ## Wire into Claude Desktop (legacy MCP-only path)
 
 If you prefer the bare MCP-server wiring (no plugin/skill layer), copy

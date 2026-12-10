@@ -70,6 +70,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
+from . import pytest_verdict
+
 
 # ---- config -------------------------------------------------------------
 
@@ -96,13 +98,17 @@ class _CriticalPoint:
     cp_id: str
     description: str
     verification_hint: str
+    criterion: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        output = {
             "id": self.cp_id,
             "description": self.description,
             "verification_hint": self.verification_hint,
         }
+        if self.criterion:
+            output["criterion"] = self.criterion
+        return output
 
 
 @dataclass
@@ -203,6 +209,7 @@ def _normalize_critical_points(raw: Any) -> tuple[list[_CriticalPoint], str | No
     out: list[_CriticalPoint] = []
     seen_ids: set[str] = set()
     for idx, item in enumerate(raw, start=1):
+        criterion = None
         if isinstance(item, str):
             cp_id = f"CP{idx}"
             description = item.strip()
@@ -213,6 +220,9 @@ def _normalize_critical_points(raw: Any) -> tuple[list[_CriticalPoint], str | No
                 return [], f"critical_points[{idx - 1}] missing `description`"
             cp_id = str(item.get("id") or f"CP{idx}").strip()
             verification_hint = str(item.get("verification_hint") or description).strip()
+            criterion = item.get("criterion")
+            if criterion is not None and criterion != pytest_verdict.CRITERION:
+                return [], f"critical_points[{idx - 1}] has an unknown criterion"
         else:
             return [], (
                 f"critical_points[{idx - 1}] must be str or dict, "
@@ -222,7 +232,7 @@ def _normalize_critical_points(raw: Any) -> tuple[list[_CriticalPoint], str | No
             return [], f"duplicate critical_point id: {cp_id!r}"
         seen_ids.add(cp_id)
         out.append(_CriticalPoint(cp_id=cp_id, description=description,
-                                  verification_hint=verification_hint))
+                                  verification_hint=verification_hint, criterion=criterion))
     return out, None
 
 
@@ -346,12 +356,16 @@ def _plan_from_json(data: dict[str, Any]) -> "_Plan | None":
     for entry in cps_raw:
         if not isinstance(entry, dict):
             return None
+        criterion = entry.get("criterion")
+        if criterion is not None and criterion != pytest_verdict.CRITERION:
+            return None
         try:
             cps.append(_CriticalPoint(
                 cp_id=str(entry["id"]),
                 description=str(entry["description"]),
                 verification_hint=str(entry.get("verification_hint")
                                       or entry["description"]),
+                criterion=criterion,
             ))
         except KeyError:
             return None
@@ -548,6 +562,13 @@ def qa_plan_tool(arguments: dict[str, Any]) -> dict[str, Any]:
             "hint": kind_err,
         }
 
+    if kind not in {None, "run"} and any(cp.criterion for cp in critical_points):
+        return {
+            "error": "bad_critical_points",
+            "retryable": False,
+            "hint": "pytest_clean_run requires a run plan.",
+        }
+
     now = _now()
     plan_id = uuid.uuid4().hex[:12]
     plan = _Plan(
@@ -570,7 +591,16 @@ def qa_plan_tool(arguments: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def verify_plan_tool(arguments: dict[str, Any]) -> dict[str, Any]:
+def uses_pytest_criterion(plan_id: str) -> bool:
+    if not isinstance(plan_id, str):
+        return False
+    plan, _ = _fetch_plan(plan_id)
+    return plan is not None and any(cp.criterion == pytest_verdict.CRITERION for cp in plan.critical_points)
+
+
+def verify_plan_tool(
+    arguments: dict[str, Any], *, expected_pytest_run_id: str | None = None
+) -> dict[str, Any]:
     """Walk a plan's critical points and check each against evidence.
 
     Args:
@@ -628,7 +658,8 @@ def verify_plan_tool(arguments: dict[str, Any]) -> dict[str, Any]:
     auto_discover = bool(arguments.get("auto_discover", False))
     report_path_arg = arguments.get("report_path")
 
-    if explicit_evidence is None and not auto_discover:
+    strict = any(cp.criterion == pytest_verdict.CRITERION for cp in plan.critical_points)
+    if explicit_evidence is None and not auto_discover and not strict:
         return {
             "error": "no_evidence",
             "retryable": False,
@@ -655,7 +686,20 @@ def verify_plan_tool(arguments: dict[str, Any]) -> dict[str, Any]:
         "autodiscovered_count": 0,
         "report_path": None,
     }
-    if auto_discover:
+    structured_verdict = None
+    if strict:
+        bound_report, path, reason = pytest_verdict.read_bound_report(
+            plan.plan_id, plan.created_at, expected_pytest_run_id
+        )
+        structured_verdict = pytest_verdict.verdict(bound_report, reason)
+        if path is not None:
+            sources["report_path"] = str(path)
+        if auto_discover and bound_report is not None and isinstance(bound_report.get("tests"), list):
+            rows = bound_report["tests"]
+            evidence.extend(rows)
+            sources["autodiscovered"] = bool(rows)
+            sources["autodiscovered_count"] = len(rows)
+    elif auto_discover:
         resolved_report_path: Path | None
         if isinstance(report_path_arg, str) and report_path_arg.strip():
             resolved_report_path = Path(report_path_arg).expanduser().resolve()
@@ -676,8 +720,14 @@ def verify_plan_tool(arguments: dict[str, Any]) -> dict[str, Any]:
     satisfied_count = 0
     unmet: list[str] = []
     for cp in plan.critical_points:
-        matched = _match_cp(cp, evidence)
-        satisfied = bool(matched)
+        row = {}
+        if cp.criterion == pytest_verdict.CRITERION and structured_verdict is not None:
+            satisfied = structured_verdict["status"] == "passed"
+            matched = [structured_verdict] if satisfied else []
+            row = {"criterion": cp.criterion, "verdict": structured_verdict}
+        else:
+            matched = _match_cp(cp, evidence)
+            satisfied = bool(matched)
         if satisfied:
             satisfied_count += 1
         else:
@@ -688,10 +738,13 @@ def verify_plan_tool(arguments: dict[str, Any]) -> dict[str, Any]:
             "verification_hint": cp.verification_hint,
             "satisfied": satisfied,
             "matched_evidence": matched,
+            **row,
         })
 
     total = len(plan.critical_points)
-    if satisfied_count == total:
+    if structured_verdict is not None and structured_verdict["status"] != "passed":
+        status = structured_verdict["status"]
+    elif satisfied_count == total:
         status = "passed"
     elif satisfied_count == 0:
         status = "failed"

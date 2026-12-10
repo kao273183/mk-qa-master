@@ -6,7 +6,7 @@ import re
 import shutil
 import subprocess
 import zipfile
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 from .base import TestRunner
@@ -118,7 +118,8 @@ class PytestPlaywrightRunner(TestRunner):
             cmd += ["--reruns", "1", "--reruns-delay", "0"]
         return cmd
 
-    def _run(self, browser: str, extra: list[str]):
+    def _run(self, browser: str, extra: list[str], verification_plan_id: str | None = None):
+        started_at = datetime.now(timezone.utc).isoformat()
         run_id = uuid4().hex
         run_dir = (ARTIFACTS_DIR / "runs" / run_id).resolve()
         records = run_dir / "evidence"
@@ -142,6 +143,12 @@ class PytestPlaywrightRunner(TestRunner):
                 "run_id": run_id,
                 "directories": self._evidence_directories(records, run_dir / "playwright"),
             }
+            if verification_plan_id:
+                data[_EVIDENCE_KEY].update(
+                    verification_plan_id=verification_plan_id,
+                    started_at=started_at,
+                    exit_code=result.returncode,
+                )
             payload = json.dumps(data, ensure_ascii=False).encode("utf-8")
             self._publish_file(run_report, payload, run_id)
             self._publish_file(REPORT_PATH, payload, run_id)
@@ -154,7 +161,7 @@ class PytestPlaywrightRunner(TestRunner):
             JUNIT_PATH.unlink(missing_ok=True)
         if isinstance(data, dict):
             self._archive_report(run_report)
-        return result
+        return result, run_id
 
     @staticmethod
     def _publish_file(path: Path, content: bytes, run_id: str) -> None:
@@ -201,16 +208,20 @@ class PytestPlaywrightRunner(TestRunner):
         extra = ["--headed"] if kwargs.get("headed") else []
         if filter:
             extra.extend(["-k", filter])
-        result = self._run(kwargs.get("browser", "chromium"), extra)
-        return {
+        plan_id = kwargs.get("_verification_plan_id")
+        result, run_id = self._run(kwargs.get("browser", "chromium"), extra, plan_id)
+        response = {
             "exit_code": result.returncode,
             "stdout_tail": result.stdout[-2000:],
             "stderr_tail": result.stderr[-1000:],
             "retry_enabled": _HAS_RERUNFAILURES,
         }
+        if plan_id:
+            response["_verification_run_id"] = run_id
+        return response
 
     def run_failed(self) -> dict:
-        result = self._run("chromium", ["--lf"])
+        result, _ = self._run("chromium", ["--lf"])
         return {
             "exit_code": result.returncode,
             "stdout_tail": result.stdout[-2000:],
