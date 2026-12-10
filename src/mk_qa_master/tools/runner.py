@@ -11,7 +11,17 @@ def run_tests(filter=None, headed=False, browser="chromium",
     ok, err = validate_filter(filter)
     if not ok:
         return {"error": err}
-    result = get_runner().run_tests(filter=filter, headed=headed, browser=browser)
+    runner = get_runner()
+    opts = {"filter": filter, "headed": headed, "browser": browser}
+    strict = False
+    if plan_id:
+        from .qa_plan import uses_pytest_criterion
+        from ..runners.pytest_playwright import PytestPlaywrightRunner
+
+        strict = uses_pytest_criterion(plan_id)
+        if strict and isinstance(runner, PytestPlaywrightRunner):
+            opts["_verification_plan_id"] = plan_id
+    result = runner.run_tests(**opts)
     # v0.10.0 PR-1 — universal bookend (theme A, prd-v0.10-universal-bookend.md).
     # When the caller threads a plan_id through, we tack on a
     # `plan_verification` envelope so the same workflow used by
@@ -23,10 +33,16 @@ def run_tests(filter=None, headed=False, browser="chromium",
     # cwd) and re-implementing that here would drift.
     if plan_id and isinstance(result, dict) and "error" not in result:
         from .qa_plan import verify_plan_tool
-        verify_result = verify_plan_tool({
-            "plan_id": plan_id,
-            "auto_discover": True,
-        })
+        verification_args = {"plan_id": plan_id, "auto_discover": True}
+        if strict:
+            expected_run_id = (
+                result.pop("_verification_run_id", "")
+                if isinstance(runner, PytestPlaywrightRunner)
+                else ""
+            )
+            verify_result = verify_plan_tool(verification_args, expected_pytest_run_id=expected_run_id or "")
+        else:
+            verify_result = verify_plan_tool(verification_args)
         # If verify_plan errored (plan_not_found, expired, etc.), surface
         # its envelope under `plan_verification` rather than masking it
         # — the run itself succeeded; only the verification step had a
