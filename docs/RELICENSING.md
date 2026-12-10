@@ -1,151 +1,56 @@
-# Relicense Plan — MIT → Apache 2.0
+# MK QA Master v2.0: advance license notice
 
-**Status:** Announced 2026-06-03 in v1.2.1 · **Target:** v2.0.0 · **Author:** Jack Kao (kao273183)
+**The current license is still MIT.** This notice supersedes the earlier
+[Apache 2.0 proposal](https://github.com/kao273183/mk-qa-master/blob/v1.5.0/docs/RELICENSING.md).
+It does not apply new terms to this repository or publish a release.
 
-This document is the formal announcement that **mk-qa-master will relicense from MIT to Apache 2.0 in v2.0.0**. It captures the timeline, the user impact, and the rationale.
+## Proposed terms for v2.0
 
----
+| Use | Proposed treatment |
+| --- | --- |
+| Personal, educational, and other noncommercial use | Free use |
+| A company's own QA, including CI and testing products it develops or operates, even if those products are paid | Free internal use |
+| Resale, paid distribution, bundling with a paid product, or paid hosting for customers | Prior written commercial permission |
+| Using the software to provide paid QA services to customers | Prior written commercial permission |
 
-## TL;DR
+Any fee and authorized scope would be agreed separately. Running this tool
+does not by itself change the terms that apply to your own tests or reports.
+Existing MIT grants and third-party licenses remain unaffected. The
+[full draft terms](LICENSING-V2-DRAFT.md) are for review; they are not in effect.
 
-If you pin `mk-qa-master>=1,<2` or `==1.x.*`, **nothing changes for you** — every v1.x release stays MIT-licensed forever. The relicense lands in v2.0.0 and applies only to v2.0+ releases.
+## How the transition would work
 
-If you upgrade to v2.0.0 when it ships, the code you receive is licensed under Apache 2.0. Apache 2.0 grants **strictly more rights** than MIT (explicit patent grant, trademark protection) while keeping the same commercial-use permission. There is no scenario where v1.x → v2.0 reduces your usage rights.
+- We plan to go directly to v2.0 instead of shipping v1.6 for the notice.
+- For this transition only, the [policy](DEPRECATION-POLICY.md#license-changes)
+  allows a public default-branch notice instead of a separate advance-notice
+  minor release. Leave at least 14 calendar days after the corrected notice is
+  merged into the public default branch. A draft pull request does not start
+  this period. A material narrowing of the proposed permissions resets it.
+- No date is set. Before activation, review the final terms, confirm the covered
+  material and any third-party rights, and provide a licensing contact.
+  The final license and effective release will be announced separately.
+- Prior MIT releases remain available under their existing terms. The
+  v1.x bug-fix policy of at least six months after v2.0 ships is unchanged.
 
----
+## Stay on the MIT v1.x line
 
-## Timeline
+Use `pip install 'mk-qa-master>=1,<2'`. For MCP, keep your existing `env`
+and change the launch command and arguments to:
 
-| Version | Status | License | Notes |
-|---|---|---|---|
-| v0.x → v1.2.0 | shipped to PyPI | MIT | All historical releases stay MIT forever — you can't retroactively change a license |
-| **v1.2.1** | this release | MIT | **Announcement only**. Adds this document + README "License Evolution Plan" section. Starts the deprecation clock. |
-| v1.3.x → v1.x.y | future v1.x releases | MIT | Hold cycle — at minimum one minor (v1.3.0) before v2.0 lands, possibly longer. v1.x users on a corporate pin can keep going. |
-| **v2.0.0** | future | **Apache 2.0** | Actual relicense. Source headers, NOTICE file, LICENSE file replacement, manifest sync all land here. |
+```json
+{
+  "command": "uvx",
+  "args": ["--from", "mk-qa-master>=1,<2", "mk-qa-master"]
+}
+```
 
-The deprecation cycle for a license change follows `docs/DEPRECATION-POLICY.md` §"License changes" (added in this v1.2.1 patch).
+For a specific existing release, use `uvx mk-qa-master@1.5.0`. A fresh or
+re-resolved unpinned installation can pick a later major version when one
+becomes available. See the [uv version selection guide](https://docs.astral.sh/uv/guides/tools/#requesting-specific-versions).
 
----
+## 中文摘要
 
-## Why Apache 2.0
-
-Apache 2.0 is "MIT with explicit patent + trademark protection." Specifically:
-
-| Right | MIT | Apache 2.0 |
-|---|---|---|
-| Commercial use | ✅ | ✅ (same) |
-| Modification + derivative works | ✅ | ✅ (same) |
-| Private / closed-source integration | ✅ | ✅ (same) |
-| Distribution in proprietary products | ✅ | ✅ (same) |
-| Explicit patent grant | ❌ implied at most | ✅ **§3 grants patent license; §3 terminates on patent litigation against the project** |
-| Trademark protection | ❌ | ✅ **§6 reserves trademark** |
-| Contributor IP clarity | ❌ informal | ✅ **§5 implies CLA — contributions are Apache 2.0 by default** |
-| Corporate adoption friendliness | high | **higher** (Google, Apache Foundation, IBM all prefer it) |
-
-**For users**: every right you have under MIT, you still have under Apache 2.0. Plus a few more (patent protection, trademark reservation enforced by license).
-
-**For the project**: long-term sustainability. The implicit CLA in §5 means future external contributions are unambiguously Apache 2.0; the trademark reservation in §6 means the `mk-qa-master` name stays protected from confusing forks.
-
----
-
-## What v1.x users should do
-
-**Nothing.** Continue using mk-qa-master under MIT. Every release tag you have access to (v0.7.0 through v1.x.y) stays MIT forever.
-
-If your company has a license policy that requires re-review for license changes, you have time:
-
-- v1.2.1 (today): announcement. No license file changes.
-- v1.3.0 (planned: Phase 4 + Theme C bundle per `docs/v1.2-planning.md`): still MIT.
-- v1.4.x+ (TBD): still MIT.
-- v2.0.0 (TBD, no earlier than v1.3.0 ships): Apache 2.0.
-
-A pin like `mk-qa-master>=1,<2` keeps you on MIT indefinitely. Apache 2.0 only applies if you opt in by upgrading to v2.x.
-
----
-
-## What this means for v1.x maintenance
-
-mk-qa-master commits to bugfix-only patch releases on the v1.x line **for at least 6 months after v2.0.0 ships**, even after the v2.x line begins. v1.x.y patches stay MIT.
-
-Specifically:
-- Security fixes: backported to v1.x and shipped as v1.x.y+1 patches under MIT
-- Critical bug fixes: same
-- Feature additions: v2.x only (no backports)
-
-After 6 months, v1.x enters reduced-support mode (security fixes only). v1.x reaches EOL when v3.0 ships, at the earliest.
-
----
-
-## What v2.0+ users get
-
-Same product, broader rights:
-- Patent peace (Apache 2.0 §3) — if someone sues over a patent the project may infringe, the licensor's patent grant to that party terminates. Disincentivizes patent trolling against users.
-- Trademark protection (§6) — the `mk-qa-master` name is reserved. Forks must rename if they want to distribute under their own brand.
-- Implicit CLA (§5) — every contribution to v2.x main is auto-licensed Apache 2.0 to the project. Removes IP ambiguity for future external contributors.
-
-Plus whatever v2.0's feature scope ends up being. Likely candidates per `docs/v1.2-planning.md`:
-- Phase 4 (resilience + Edge optimizer signals)
-- Theme C (YAML config UX)
-- Theme E (OWASP API4 rate limit)
-- Plus any v1.x → v2.0 surface cleanups that were waiting for a major bump
-
----
-
-## Mechanical checklist for v2.0.0
-
-When v2.0.0 actually ships, this checklist runs:
-
-1. [ ] `LICENSE` file replaced with Apache 2.0 full text (from https://www.apache.org/licenses/LICENSE-2.0.txt)
-2. [ ] `NOTICE` file created (Apache 2.0 §4(d) convention; lists project name + copyright)
-3. [ ] `pyproject.toml`: `license = { text = "Apache-2.0" }`; classifier `"License :: OSI Approved :: Apache Software License"`
-4. [ ] `.claude-plugin/plugin.json`: `"license": "Apache-2.0"`
-5. [ ] `.codex-plugin/plugin.json`: `"license": "Apache-2.0"`
-6. [ ] Source file headers (optional but recommended): SPDX-License-Identifier comment on the main source files
-7. [ ] `docs/MIGRATION-1.x-to-2.0.md` created — license section as the first entry
-8. [ ] `docs/DEPRECATION-POLICY.md` updated for v2.x cycle conventions
-9. [ ] README license badge: shields.io Apache 2.0 SVG
-10. [ ] `tests/test_license_metadata.py` — invariant: pyproject license string == LICENSE file SPDX-ID == both plugin manifests
-11. [ ] Version bump 1.x.y → **2.0.0** across pyproject + 2 manifests
-12. [ ] Soft semver floor in `tests/test_skill_distribution.py` bumped (1, 0, 0) → (2, 0, 0)
-13. [ ] `v2.0.0` git tag + GitHub release + PyPI publish via OIDC
-
----
-
-## Why v2.0.0 instead of a v1.x patch / minor
-
-Per `docs/DEPRECATION-POLICY.md`:
-
-> | Change | Breaking? |
-> | --- | --- |
-> | Loosen an arg's validation | No |
-
-Apache 2.0 is strictly a "loosening" of MIT (more rights, fewer obligations on users — they get extra protection). Under that table, it could arguably be a minor bump.
-
-**But license change is a contract change**, and the project's stability promise is the entire load-bearing thing v1.0 built. Doing license changes at major-version boundaries:
-
-1. Sends a clear signal: "the contract evolved; pin accordingly"
-2. Lets `docs/MIGRATION-*.md` documents have a clean v1.x ↔ v2.x split
-3. Bundles with whatever other cleanups were waiting for a major bump (avoiding repeated v2.x patch noise)
-4. Honors the v1.0 stability lock spirit, not just the letter
-
-The cost is one extra version-number digit. Worth it.
-
----
-
-## What "long-term sustainability" means here
-
-The motivation for relicensing isn't dissatisfaction with MIT. MIT served mk-qa-master well from v0.7 through v1.2. The motivation is:
-
-1. **Patent peace at scale**: as the user base grows, the probability that someone has a patent reading on some part of the toolset grows too. Apache 2.0's automatic patent grant + termination clause is a meaningful protection that MIT doesn't provide.
-
-2. **Trademark protection**: as the project becomes more recognized, the value of the `mk-qa-master` name grows. Apache 2.0 §6 reserves it; MIT doesn't.
-
-3. **Contributor IP unambiguity**: if external contributors arrive (currently none — but planning ahead), Apache 2.0's §5 means their contributions are unambiguously Apache 2.0 to the project. MIT requires per-contribution clarification.
-
-4. **Corporate adoption**: many enterprise procurement processes specifically list Apache 2.0 as a preferred OSS license. MIT is also preferred, but Apache 2.0 is the modal corporate-friendly choice for new infrastructure tooling.
-
-None of these are urgent — they're long-term hygiene. Hence: announce now, hold a cycle, ship as v2.0.0. No fire drill.
-
----
-
-*Last updated: 2026-06-03 (v1.2.1 — relicense announcement). Cross-reference: `docs/DEPRECATION-POLICY.md`, `docs/MIGRATION-1.x.md`, the future `docs/MIGRATION-1.x-to-2.0.md`.*
+目前仍採 MIT。本預告取代先前的 Apache 2.0 方案。新版擬保留個人或公司內部 QA
+免費使用；轉售、包入付費產品、對外收費代管或用於客戶收費 QA，擬需事先書面商用
+授權。這次擬不發 1.6；預告進入公開預設分支後至少留 14 個日曆天。新條款尚未
+生效，沒有發布日期；已依 MIT 取得的權利不變。

@@ -6,6 +6,16 @@ Every entry is **additive**. v1.0.0 → v1.1.0 callers that ignore newly-added f
 
 ---
 
+## Staying on the MIT v1.x line
+
+This is a notice, not a change to the current license. The
+[corrected v2.0 notice](RELICENSING.md) supersedes the Apache 2.0 plan.
+To keep your installation on v1.x, use `pip install 'mk-qa-master>=1,<2'`.
+In MCP, use `uvx` with
+`["--from", "mk-qa-master>=1,<2", "mk-qa-master"]` and keep your existing `env`.
+An unpinned command can select a later major version on fresh or re-resolved
+installations.
+
 ## TL;DR for upgraders
 
 If you're on v1.0.0, upgrading to v1.1.0 is a drop-in:
@@ -117,27 +127,12 @@ PR #83 (the v1.1 `analyze_stream` addition) is the first real use of this mechan
 
 ---
 
-### v1.2.0 → v1.2.1 (Relicense announcement — MIT → Apache 2.0 planned for v2.0.0)
+### v1.2.0 → v1.2.1 (historical license notice)
 
-**No code changes. No surface changes. Pure documentation.**
-
-This patch starts the deprecation clock for a license change. The actual relicense lands in v2.0.0; v1.2.1 only announces the plan so downstream users who have license-review requirements have time to react.
-
-**What changes**:
-- New `docs/RELICENSING.md` document covering the rationale, timeline, user impact, and mechanical v2.0 checklist
-- New "License Evolution Plan (v1.2.1 announcement)" section in `README.md`
-- New "License changes" section in `docs/DEPRECATION-POLICY.md` codifying the rule that license changes are major-version-only with ≥ 1 minor of announcement
-
-**What does NOT change**:
-- The `LICENSE` file (still MIT)
-- `pyproject.toml`'s `license` field (still MIT)
-- Plugin manifests (still MIT)
-- Any source-file header
-- Any tool / API / response shape
-
-**Action required for v1.x users**: none. v1.x stays MIT for every future release through v1.x.y. Apache 2.0 only applies when (and if) you upgrade to v2.0+.
-
-See `RELICENSING.md` for the full timeline and the v6+ month v1.x bugfix commitment after v2.0 ships.
+v1.2.1 changed documentation only. Its Apache 2.0 proposal has since been
+superseded by the [corrected v2.0 notice](RELICENSING.md). The
+[historical notice](https://github.com/kao273183/mk-qa-master/blob/v1.5.0/docs/RELICENSING.md)
+is retained in the original release history.
 
 ---
 
@@ -225,7 +220,7 @@ Non-edge suites see no signal changes — `_analyze_edge_signals` returns `{}` w
 
 **Action required**: none for v1.x users on web/mobile/API runners. Edge AI users can opt into resilience-mode tests by passing `resilience_mode='netem'` to `generate_test`; flake signals appear automatically once any test entry carries `edge_metrics`.
 
-**v1.3.0 → v2.0 timing**: per `docs/RELICENSING.md` strict cycle (PRD §11 #6 ratified) — v1.3 ships within 2 weeks of merge; v2.0 (the MIT → Apache 2.0 relicense) follows after **≥ 1 calendar month** of v1.3.0 being on PyPI. The v1.x bugfix line continues for ≥ 6 months after v2.0.0 ships per `docs/DEPRECATION-POLICY.md` §"License changes".
+**v1.3.0 → v2.0 timing**: the original timing is historical. Refer to the [corrected notice](RELICENSING.md) for the current plan. The six-month v1.x bug-fix policy is unchanged.
 
 ### v1.3.0 → v1.3.1 (Edge AI HTML report parity — patch)
 
