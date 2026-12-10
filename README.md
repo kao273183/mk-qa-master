@@ -101,19 +101,19 @@ Add `mk-qa-master` to your client config without installing anything globally; [
   "mcpServers": {
     "mk-qa-master": {
       "command": "uvx",
-      "args": ["mk-qa-master"],
+      "args": ["--from", "mk-qa-master>=1,<2", "mk-qa-master"],
       "env": { "QA_RUNNER": "pytest", "QA_PROJECT_ROOT": "/path/to/your-test-project" }
     }
   }
 }
 ```
 
-That's the whole setup. First call downloads the package; subsequent calls are cached. Switching versions: `uvx mk-qa-master@0.4.1 ...`.
+That's the whole setup. First call downloads the package; subsequent calls are cached. The example stays on the MIT v1.x line. For an exact version, use `uvx mk-qa-master@1.5.0`.
 
 ### B. Install into a project venv (for contributors / hacking)
 
 ```bash
-pip install mk-qa-master       # or: pip install -e . from a clone
+pip install 'mk-qa-master>=1,<2'  # or: pip install -e . from a clone
 playwright install                # only if you use pytest-playwright
 pip install pytest-rerunfailures  # optional, enables auto-retry
 ```
@@ -291,7 +291,6 @@ mk-qa-master.solve_visual_challenge(
 ```
 
 Full walkthrough lives in [`docs/walkthrough-visual-challenge.md`](docs/walkthrough-visual-challenge.md).
-PRD: [`docs/prd-v0.7-visual-challenge.md`](docs/prd-v0.7-visual-challenge.md).
 
 ### Hard-stop domains
 
@@ -343,7 +342,7 @@ observable rules:
 
 API4 (rate limit DoS risk), API6 (business flow modeling), API7
 (SSRF callback infra), API9 (prod recon), API10 (upstream APIs) are
-**deferred** — see [`docs/prd-v0.8-api-security.md`](docs/prd-v0.8-api-security.md) §3.
+**deferred**.
 
 ### Consent + authorization gates
 
@@ -436,11 +435,9 @@ production systems you don't own, and do not point it at any system
 where you don't have authorization. The two env vars above are the
 contract.
 
-PRD: [`docs/prd-v0.8-api-security.md`](docs/prd-v0.8-api-security.md).
 The earlier v0.8 mobile attempt was parked — see
 [`docs/v0.8-mobile-postmortem.md`](docs/v0.8-mobile-postmortem.md) for
-what we learned and how it shaped the API-security PRD's testing
-gates.
+what we learned about the testing gates.
 
 
 ## Use as a Claude Code / Codex / Hermes / OpenClaw skill (v0.9.0)
@@ -527,37 +524,20 @@ A second test (`tests/test_v1_doc_sync.py`) scans every public doc for tool-coun
 
 - [`docs/MIGRATION-0.x-to-1.0.md`](docs/MIGRATION-0.x-to-1.0.md) — every additive shape change v0.7 → v1.0 enumerated. TL;DR: v0.10 → v1.0 is a no-op.
 - [`docs/DEPRECATION-POLICY.md`](docs/DEPRECATION-POLICY.md) — formal cycle. patch = bugfix, minor = additive, major = removal (only after deprecation).
-- [`docs/prd-v1.0-stability-lock.md`](docs/prd-v1.0-stability-lock.md) — locked PRD.
 
 
-## License Evolution Plan (v1.2.1 announcement)
+## License Evolution Plan (v1.6.0 advance notice)
 
-> *MIT today. Apache 2.0 in v2.0.*
+**This release is still MIT.** This notice supersedes the earlier proposal to
+switch to Apache 2.0. For the proposed v2.0 release, personal use and an
+organization's own QA would remain free, including testing its own paid products
+in its own CI. Resale, paid bundling or hosting, and paid QA services for
+customers would require prior written commercial permission.
 
-mk-qa-master is announcing that it will **relicense from MIT to Apache 2.0 in v2.0.0**. This patch (v1.2.1) is the formal announcement and starts the deprecation clock.
-
-### What changes for you
-
-| If you pin... | What you get |
-|---|---|
-| `mk-qa-master==1.0.*` / `==1.1.*` / `==1.2.*` etc. | **MIT forever** — every v1.x release stays MIT-licensed |
-| `mk-qa-master>=1,<2` | MIT for as long as you stay on v1.x |
-| `mk-qa-master>=2,<3` (when v2.0 ships) | Apache 2.0 |
-
-Apache 2.0 grants **strictly more rights** than MIT (explicit patent grant + trademark protection) while keeping the same commercial-use permission. **No scenario reduces your usage rights.**
-
-### Timeline
-
-- **v1.2.1** (this release): announcement only. No code changes.
-- **v1.3.x onwards**: still MIT. Hold cycle for at least one minor before v2.0 lands.
-- **v2.0.0** (TBD): actual relicense. Apache 2.0 LICENSE file, NOTICE file, source-header sweep, manifest sync.
-
-Plus a **commitment to maintain v1.x bugfix releases for ≥ 6 months after v2.0.0 ships**. If your company can't move to Apache 2.0 immediately, you have a runway.
-
-### Why
-
-Long-term sustainability — patent peace, trademark protection, contributor IP unambiguity, broader corporate procurement compatibility. See [`docs/RELICENSING.md`](docs/RELICENSING.md) for the full rationale + mechanical v2.0 checklist.
-
+Nothing changes for copies already received under MIT. Pin `mk-qa-master>=1,<2`
+to stay on the MIT v1.x line. The proposed terms are not in effect, and we will
+announce the final terms separately before they apply. See the full
+[license notice](docs/RELICENSING.md) and [release policy](docs/DEPRECATION-POLICY.md).
 
 ## Edge AI Runner (v1.1.0+)
 
@@ -652,7 +632,6 @@ When tests run under resilience mode, the emitted report carries an additive per
 
 v1.0.0 → v1.1.0 is **additive only** — no existing tool changed shape. v1.1.0 → v1.1.1 → v1.1.2 are patch releases (housekeeping + docs). v1.2.0 added Phase 3 (remote inference). v1.3.0 added Phase 4 (resilience injection + Edge flake signals). See [`docs/MIGRATION-1.x.md`](docs/MIGRATION-1.x.md) for the full change log + the list of new `QA_*` env vars (`QA_EDGE_NETEM_ENABLED`, …).
 
-Full PRD: [`docs/prd-v1.1-edge-ai-runner.md`](docs/prd-v1.1-edge-ai-runner.md).
 
 
 ## Universal plan + verify bookend (v0.10.0)
@@ -691,8 +670,7 @@ result = run_tests(plan_id=plan["plan_id"])
 ```
 
 Backward compat: omitting `plan_id` keeps the v0.9.x response shape
-intact. See [`docs/prd-v0.10-universal-bookend.md`](docs/prd-v0.10-universal-bookend.md)
-for per-tool evidence contracts and the locked decisions.
+intact. See the [v1.0 migration guide](docs/MIGRATION-0.x-to-1.0.md) for compatibility details.
 
 
 ## Wire into Claude Desktop (legacy MCP-only path)

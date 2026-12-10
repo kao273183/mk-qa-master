@@ -139,16 +139,13 @@ A license is a contract. Even if the new license grants strictly more rights tha
 
 The one extra version-number digit is worth the unambiguity.
 
-### Example (announced 2026-06-03)
+### MK QA Master license notice
 
-mk-qa-master v1.2.1 announced relicensing from MIT → Apache 2.0 in v2.0.0:
-
-- v1.2.1: announcement (no LICENSE file change; `docs/RELICENSING.md` added)
-- v1.3.0 → v1.x.y: hold cycle, still MIT
-- v2.0.0: actual relicense, Apache 2.0 LICENSE file + NOTICE + source headers + manifest sync
-- v1.x.y bugfix line: maintained under MIT for ≥ 6 months after v2.0.0 ships
-
-See `docs/RELICENSING.md` for the full plan + mechanical checklist.
+v1.2.1 announced an Apache 2.0 proposal. The v1.6.0 notice supersedes that
+proposal and provides advance notice of the proposed community-use and
+commercial-permission terms. The rules above do not change. See
+[the active notice](RELICENSING.md); a future major release would require a
+separate effective license and release announcement.
 
 ---
 
@@ -162,4 +159,4 @@ See `docs/RELICENSING.md` for the full plan + mechanical checklist.
 
 ---
 
-*Effective: v1.0.0. Cross-reference: [`MIGRATION-0.x-to-1.0.md`](MIGRATION-0.x-to-1.0.md), [`prd-v1.0-stability-lock.md`](prd-v1.0-stability-lock.md).*
+*Effective: v1.0.0. Cross-reference: [`MIGRATION-0.x-to-1.0.md`](MIGRATION-0.x-to-1.0.md).*

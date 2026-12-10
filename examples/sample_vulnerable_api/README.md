@@ -6,8 +6,7 @@
 > network.** The vulnerabilities are intentional and exist solely so
 > the scanner can be validated against known positives and negatives.
 
-Tier 1 of the v0.8.0 dogfood pyramid (see
-[`docs/prd-v0.8-api-security.md`](../../docs/prd-v0.8-api-security.md) §5).
+This fixture was introduced with v0.8.0.
 
 ## Vuln/safe endpoint pairs
 

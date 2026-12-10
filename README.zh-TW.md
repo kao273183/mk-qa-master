@@ -55,6 +55,14 @@
 
 ---
 
+## 授權調整預告
+
+**v1.6.0 仍採 MIT，先前的 Apache 2.0 預告由本預告取代。** 目前規劃是
+2.0 仍允許個人與公司內部 QA 免費使用，包括用自家 CI 測試自家付費產品。
+若要轉售、隨付費產品提供、對外收費代管，或用它為客戶提供收費 QA 服務，
+規劃改為需先取得書面商用授權。新條款尚未生效，已依 MIT 取得的權利不受影響。
+詳見[完整預告](docs/RELICENSING.md)。
+
 ## 安裝
 
 兩條路線，看你怎麼用：
@@ -68,19 +76,19 @@
   "mcpServers": {
     "mk-qa-master": {
       "command": "uvx",
-      "args": ["mk-qa-master"],
+      "args": ["--from", "mk-qa-master>=1,<2", "mk-qa-master"],
       "env": { "QA_RUNNER": "pytest", "QA_PROJECT_ROOT": "/path/to/your-test-project" }
     }
   }
 }
 ```
 
-整個設定就這樣。第一次呼叫會下載，後續走 cache。要指定版本：`uvx mk-qa-master@0.4.1 ...`。
+整個設定就這樣。第一次呼叫會下載，後續走 cache。以上設定會保留在 MIT v1.x；要鎖定單一版本可用 `uvx mk-qa-master@1.5.0`。
 
 ### B. 裝進自己的 venv（給貢獻者 / 想 hack 的人）
 
 ```bash
-pip install mk-qa-master       # 或 git clone 後 pip install -e .
+pip install 'mk-qa-master>=1,<2'  # 或 git clone 後 pip install -e .
 playwright install                # pytest-playwright 才需要
 pip install pytest-rerunfailures  # 選用，啟用自動 retry
 ```
@@ -242,7 +250,6 @@ mk-qa-master.solve_visual_challenge(
 ```
 
 完整教學：[`docs/walkthrough-visual-challenge.md`](docs/walkthrough-visual-challenge.md)。
-PRD：[`docs/prd-v0.7-visual-challenge.md`](docs/prd-v0.7-visual-challenge.md)。
 
 ### 硬性禁止 domain
 
