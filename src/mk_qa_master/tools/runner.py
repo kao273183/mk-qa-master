@@ -7,12 +7,18 @@ def list_tests() -> str:
 
 
 def run_tests(filter=None, headed=False, browser="chromium",
-              plan_id: str | None = None) -> dict:
+              plan_id: str | None = None, release_gate_evidence: bool = False) -> dict:
     ok, err = validate_filter(filter)
     if not ok:
         return {"error": err}
     runner = get_runner()
     opts = {"filter": filter, "headed": headed, "browser": browser}
+    if release_gate_evidence:
+        from ..runners.pytest_playwright import PytestPlaywrightRunner
+
+        if not isinstance(runner, PytestPlaywrightRunner):
+            return {"status": "blocked", "reason": "pytest_runner_required"}
+        opts["_release_gate_evidence"] = True
     strict = False
     if plan_id:
         from .qa_plan import uses_pytest_criterion
